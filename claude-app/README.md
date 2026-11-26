@@ -5,8 +5,8 @@ Fork of [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) that runs in
 ## Install (about 5 minutes)
 
 1. Download **[i-have-adhd-everyday.zip](https://github.com/shatch/i-have-adhd/releases/latest/download/i-have-adhd-everyday.zip)**. Don't unzip it.
-2. In Claude, open **Settings → Capabilities** and turn on **Code execution and file creation** (newer layouts call it **Create and edit files**). Skills need it.
-3. Open **Customize → Skills → + → Create skill → Upload a skill** and choose the ZIP.
+2. Turn on file creation, which skills need: open [claude.ai/settings/capabilities](https://claude.ai/settings/capabilities) and switch on **Create and edit files** (older layouts: **Code execution and file creation**).
+3. Upload the skill: open [claude.ai/customize/skills](https://claude.ai/customize/skills), click **+**, then **Create skill → Upload a skill**, and choose the ZIP. Menu names move between app versions; the links above always land on the right page, and skills you add on the web also appear in Claude Desktop.
 4. Switch the skill on.
 5. In any chat, type `/i-have-adhd` or say "ADHD mode". Claude confirms in one line.
 
