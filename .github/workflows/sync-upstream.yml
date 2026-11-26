@@ -1,0 +1,42 @@
+name: Sync main from upstream
+
+# Fork-only. Keeps `main` an exact mirror of ayghri/i-have-adhd so the
+# `claude-app` branch can be rebased onto it. Scheduled workflows only run
+# from the default branch, so set the fork's default branch to claude-app.
+on:
+  schedule:
+    - cron: "17 9 * * *"  # daily, 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fast-forward main from upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api -X POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main; then
+            echo "::warning::Automatic sync failed. If upstream changed .github/workflows, the default token cannot push it: click 'Sync fork' on GitHub for main instead."
+            exit 0
+          fi
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Report how far claude-app is behind main
+        run: |
+          git fetch origin main claude-app
+          behind=$(git rev-list --count origin/claude-app..origin/main)
+          echo "claude-app is $behind commit(s) behind main." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$behind" -gt 0 ]; then
+            if git merge-tree --write-tree origin/claude-app origin/main >/dev/null; then
+              echo "Rebase should be clean." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::claude-app conflicts with upstream main; rebase by hand."
+              echo "Rebase has conflicts." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi

@@ -1,0 +1,47 @@
+name: Claude app release
+
+# Builds uploadable skill ZIPs for the Claude app (claude.ai, Claude Desktop
+# chat, Projects and Cowork) and attaches them to a GitHub release.
+# Trigger: push a tag like claude-app-v0.1.0, or run manually.
+on:
+  push:
+    tags: ["claude-app-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, e.g. claude-app-v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test the packager
+        run: python3 -m unittest tests.test_build_claude_app_zip -v
+      - name: Build ZIPs
+        run: |
+          python3 scripts/build_claude_app_zip.py \
+            --skill claude-app/everyday/i-have-adhd/SKILL.md \
+            --license LICENSE --out dist/i-have-adhd-everyday.zip
+          python3 scripts/build_claude_app_zip.py \
+            --skill skills/i-have-adhd/SKILL.md \
+            --license LICENSE --out dist/i-have-adhd-original.zip
+          cp claude-app/always-on.txt dist/always-on.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          case "$TAG" in claude-app-v*) ;; *) echo "::error::tag must start with claude-app-v"; exit 1;; esac
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Claude app $TAG" \
+            --notes-file claude-app/RELEASE_NOTES.md \
+            --latest
